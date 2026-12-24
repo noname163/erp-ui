@@ -64,8 +64,8 @@ function resolveRowClass(row: any, index: number, rowClass?: Props['rowClass']) 
 </script>
 
 <template>
-  <div :class="[scroll ? 'overflow-x-auto' : '', wrapperClass]">
-    <table class="w-full text-left text-sm" :class="tableClass">
+  <div :class="[scroll ? 'tt-hr-table-scroll' : '', wrapperClass]">
+    <table class="tt-hr-table w-full text-left text-sm" :class="tableClass">
       <thead class="bg-slate-50 dark:bg-slate-800/50" :class="headClass">
         <tr :class="headRowClass">
           <th

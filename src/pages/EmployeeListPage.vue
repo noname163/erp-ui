@@ -39,7 +39,9 @@ type EmployeeRow = {
 }
 
 const router = useRouter()
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const tr = (vi: string, en: string, zh: string) => locale.value === 'vi' ? vi : locale.value === 'zh-TW' ? zh : en
+const viewingEmployee = ref<EmployeeRow | null>(null)
 const query = ref('')
 const loading = ref(false)
 const error = ref('')
@@ -67,19 +69,19 @@ const filters = ref({
 })
 
 const seedRows: EmployeeRow[] = []
-const headers: UiTableHeader[] = [
-  { key: 'id', label: 'ID' },
-  { key: 'code', label: 'Code' },
-  { key: 'name', label: 'Name' },
-  { key: 'email', label: 'Email' },
-  { key: 'age', label: 'Age', align: 'center' },
-  { key: 'department', label: 'Department' },
-  { key: 'skills', label: 'Skills' },
-  { key: 'status', label: 'Status' },
-  { key: 'createdAt', label: 'Created' },
-  { key: 'createdBy', label: 'Created By' },
-  { key: 'actions', label: 'Actions', align: 'right' },
-]
+const headers = computed<UiTableHeader[]>(() => [
+  { key: 'id', label: t('common.field.id') },
+  { key: 'code', label: t('common.field.employeeCode') },
+  { key: 'name', label: t('common.field.name') },
+  { key: 'email', label: t('common.field.email') },
+  { key: 'age', label: t('common.field.age'), align: 'center' },
+  { key: 'department', label: t('common.field.department') },
+  { key: 'skills', label: t('common.field.skills') },
+  { key: 'status', label: t('common.field.status') },
+  { key: 'createdAt', label: t('common.field.created') },
+  { key: 'createdBy', label: t('common.field.createdBy') },
+  { key: 'actions', label: t('common.field.actions'), align: 'right' },
+])
 
 const departmentOptions = computed(() => [
   { value: 'ALL', label: t('employees.list.filters.allDepartments') },
@@ -416,9 +418,9 @@ async function confirmDelete() {
     <div class="space-y-6">
       <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold">Employee Directory</h1>
+          <h1 class="text-2xl font-bold">{{ t('navigation.employeeDirectory') }}</h1>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Manage and monitor all workforce data in one central repository.
+            {{ tr('Quản lý hồ sơ, phòng ban và trạng thái làm việc.', 'Manage and monitor all workforce data in one central repository.', '管理員工資料、部門及工作狀態。') }}
           </p>
         </div>
 
@@ -432,7 +434,7 @@ async function confirmDelete() {
           </UiButton>
           <UiButton variant="outline" leadingIcon="download" @click="exportCsv">{{ t('common.action.export') }}</UiButton>
           <UiButton variant="primary" leadingIcon="person_add" @click="router.push(AppRoute.CREATE_EMPLOYEE)">
-            Add Employee
+            {{ t('hrOverview.actions.addEmployee') }}
           </UiButton>
         </div>
       </div>
@@ -442,11 +444,11 @@ async function confirmDelete() {
           <UiInput
             v-model="query"
             leading-icon="search"
-            placeholder="Search for employees, codes, departments..."
+            :placeholder="t('common.placeholder.search')"
           />
         </div>
         <p class="text-sm text-slate-500 dark:text-slate-400">
-          {{ filteredRows.length }} result{{ filteredRows.length === 1 ? '' : 's' }}
+          {{ filteredRows.length }} {{ tr('kết quả','results','筆結果') }}
         </p>
       </div>
 
@@ -499,7 +501,7 @@ async function confirmDelete() {
       <div class="ui-card">
         <div class="p-4 md:p-6">
           <div v-if="error" class="text-sm text-amber-600 mb-4">{{ error }}</div>
-          <div v-if="loading" class="text-sm text-slate-500">Loading employees...</div>
+          <div v-if="loading" class="text-sm text-slate-500">{{ t('common.state.loadingData') }}</div>
 
           <UiTable
             v-else
@@ -554,7 +556,7 @@ async function confirmDelete() {
                   v-if="row.skills.length === 0"
                   class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-400"
                 >
-                  None
+                  {{ t('common.state.none') }}
                 </span>
               </div>
             </template>
@@ -574,13 +576,10 @@ async function confirmDelete() {
             </template>
 
             <template #cell-actions="{ row }">
-              <div class="flex justify-end gap-2">
-                <button type="button" class="p-1 hover:text-primary transition-colors" title="Edit" @click="openEdit(row)">
-                  <UiIcon name="edit" size="18px" />
-                </button>
-                <button type="button" class="p-1 hover:text-red-500 transition-colors" title="Delete" @click="actionError = ''; deletingEmployee = row">
-                  <UiIcon name="delete" size="18px" />
-                </button>
+              <div class="flex justify-end flex-wrap gap-2">
+                <button type="button" class="tt-hr-row-action" @click="viewingEmployee = row">{{ t('common.action.view') }}</button>
+                <button type="button" class="tt-hr-row-action" :title="t('common.action.edit')" @click="openEdit(row)">{{ t('common.action.edit') }}</button>
+                <button type="button" class="tt-hr-row-action text-red-700" :title="t('common.action.delete')" @click="actionError = ''; deletingEmployee = row">{{ t('common.action.delete') }}</button>
               </div>
             </template>
 
@@ -598,9 +597,9 @@ async function confirmDelete() {
 
         <div class="px-4 md:px-6 py-4 border-t border-primary/10 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div class="text-sm text-slate-500 dark:text-slate-400">
-            Showing <span class="font-semibold text-slate-900 dark:text-white">{{ pageStart }}</span> to
-            <span class="font-semibold text-slate-900 dark:text-white">{{ pageEnd }}</span> of
-            <span class="font-semibold text-slate-900 dark:text-white">{{ filteredRows.length }}</span> employees
+            {{ tr('Hiển thị','Showing','顯示') }} <span class="font-semibold text-slate-900 dark:text-white">{{ pageStart }}</span> –
+            <span class="font-semibold text-slate-900 dark:text-white">{{ pageEnd }}</span> /
+            <span class="font-semibold text-slate-900 dark:text-white">{{ filteredRows.length }}</span> {{ tr('nhân viên','employees','員工') }}
           </div>
 
           <div class="flex items-center gap-2">
@@ -624,11 +623,20 @@ async function confirmDelete() {
         </div>
       </div>
 
+      <div v-if="viewingEmployee" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" :aria-label="t('common.action.view')" @click.self="viewingEmployee = null" @keydown.esc="viewingEmployee = null">
+        <div class="tt-hr-panel w-full max-w-2xl max-h-[85vh] overflow-auto">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-4"><h2>{{ viewingEmployee.name }}</h2><UiButton variant="outline" @click="viewingEmployee = null">{{ t('common.action.cancel') }}</UiButton></div>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div v-for="entry in [{label:t('common.field.employeeCode'),value:viewingEmployee.code},{label:t('common.field.email'),value:viewingEmployee.email},{label:t('common.field.phoneNumber'),value:viewingEmployee.phone},{label:t('common.field.department'),value:viewingEmployee.department},{label:t('common.field.role'),value:viewingEmployee.roleCode},{label:t('common.field.status'),value:statusLabel(viewingEmployee.status)}]" :key="entry.label" class="tt-hr-detail-cell"><dt>{{ entry.label }}</dt><dd>{{ entry.value || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+
       <div v-if="editingEmployee" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Edit employee">
         <div class="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl dark:bg-slate-900">
           <div class="mb-5 flex items-center justify-between">
             <div>
-              <h2 class="text-xl font-bold">Edit employee</h2>
+              <h2 class="text-xl font-bold">{{ t('common.action.edit') }} · {{ t('common.field.employee') }}</h2>
               <p class="mt-1 text-sm text-slate-500">{{ editingEmployee.name }}</p>
             </div>
             <button type="button" class="p-1 text-slate-500 hover:text-slate-900" :disabled="actionLoading" @click="editingEmployee = null">
@@ -638,17 +646,17 @@ async function confirmDelete() {
           <form class="space-y-4" @submit.prevent="saveEdit">
             <div v-if="actionError" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">{{ actionError }}</div>
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <UiInput v-model="editForm.firstName" label="First name" required />
-              <UiInput v-model="editForm.lastName" label="Last name" required />
-              <UiInput v-model="editForm.email" label="Email" type="email" required />
-              <UiInput v-model="editForm.phone" label="Phone number" required />
-              <UiSelect v-model="editForm.departmentCode" label="Department" required :options="departmentEditOptions" />
-              <UiSelect v-model="editForm.roleCode" label="Role" required :options="roleEditOptions" />
+              <UiInput v-model="editForm.firstName" :label="t('common.field.firstName')" required />
+              <UiInput v-model="editForm.lastName" :label="t('common.field.lastName')" required />
+              <UiInput v-model="editForm.email" :label="t('common.field.email')" type="email" required />
+              <UiInput v-model="editForm.phone" :label="t('common.field.phoneNumber')" required />
+              <UiSelect v-model="editForm.departmentCode" :label="t('common.field.department')" required :options="departmentEditOptions" />
+              <UiSelect v-model="editForm.roleCode" :label="t('common.field.role')" required :options="roleEditOptions" />
             </div>
             <div class="flex justify-end gap-3 pt-3">
-              <UiButton variant="outline" :disabled="actionLoading" @click="editingEmployee = null">Cancel</UiButton>
+              <UiButton variant="outline" :disabled="actionLoading" @click="editingEmployee = null">{{ t('common.action.cancel') }}</UiButton>
               <UiButton type="submit" :disabled="actionLoading || !editingEmployee.profileCode">
-                {{ actionLoading ? 'Saving...' : 'Save changes' }}
+                {{ actionLoading ? t('common.state.saving') : t('common.action.save') }}
               </UiButton>
             </div>
           </form>
@@ -660,15 +668,15 @@ async function confirmDelete() {
           <div class="mb-4 flex size-11 items-center justify-center rounded-full bg-red-100 text-red-600">
             <UiIcon name="delete" size="22px" />
           </div>
-          <h2 class="text-xl font-bold">Delete employee?</h2>
+          <h2 class="text-xl font-bold">{{ t('common.action.delete') }} · {{ t('common.field.employee') }}?</h2>
           <p class="mt-2 text-sm text-slate-500">
-            {{ deletingEmployee.name }} will be deactivated and removed from the employee directory.
+            {{ deletingEmployee.name }}. {{ tr('Tài khoản sẽ ngừng hoạt động và bị loại khỏi danh sách.', 'The employee will be deactivated and removed from the directory.', '該員工將停用並從名錄移除。') }}
           </p>
           <div v-if="actionError" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{{ actionError }}</div>
           <div class="mt-6 flex justify-end gap-3">
-            <UiButton variant="outline" :disabled="actionLoading" @click="deletingEmployee = null">Cancel</UiButton>
+            <UiButton variant="outline" :disabled="actionLoading" @click="deletingEmployee = null">{{ t('common.action.cancel') }}</UiButton>
             <button type="button" class="ui-btn bg-red-600 text-white hover:bg-red-700 disabled:opacity-60" :disabled="actionLoading || !deletingEmployee.profileCode" @click="confirmDelete">
-              {{ actionLoading ? 'Deleting...' : 'Delete employee' }}
+              {{ actionLoading ? t('common.state.submitting') : t('common.action.delete') }}
             </button>
           </div>
         </div>

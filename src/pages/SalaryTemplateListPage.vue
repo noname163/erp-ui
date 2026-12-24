@@ -175,7 +175,7 @@ function formatAmount(row: SalaryTemplateRow) {
   const amount = row.derivedTotalAmount ?? String(row.totalAmount ?? 0)
   const numericValue = Number(String(amount).replaceAll(',', ''))
   const normalizedValue = Number.isFinite(numericValue) ? numericValue : 0
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: row.currency ?? 'USD' }).format(normalizedValue)
+  return new Intl.NumberFormat(row.currency === 'VND' ? 'vi-VN' : 'en-US', { style: 'currency', currency: row.currency ?? 'USD' }).format(normalizedValue)
 }
 
 function initials(name?: string) {

@@ -15,7 +15,7 @@ const messages = {
 } as const
 
 function resolveDefaultLocale(): SupportedLocale {
-  if (typeof window === 'undefined') return 'en'
+  if (typeof window === 'undefined') return 'vi'
 
   const savedLocale = localStorage.getItem(LS_LOCALE_KEY)
   if (savedLocale && SUPPORTED_LOCALES.includes(savedLocale as SupportedLocale)) {
@@ -24,9 +24,10 @@ function resolveDefaultLocale(): SupportedLocale {
 
   const browserLocale = navigator.language
   if (browserLocale.startsWith('vi')) return 'vi'
+  if (browserLocale.toLowerCase().startsWith('en')) return 'en'
   if (browserLocale.toLowerCase().startsWith('zh-tw')) return 'zh-TW'
 
-  return 'en'
+  return 'vi'
 }
 
 const activeLocale = ref<SupportedLocale>(resolveDefaultLocale())

@@ -2,6 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { http } from '@/services/http'
 import UiButton from '@/components/ui/UiButton.vue'
+import { useI18n } from '@/i18n'
+const { locale } = useI18n()
+const tr = (vi: string, en: string) => locale.value === 'vi' ? vi : en
 const props = defineProps<{ resultCode: string; employeeName: string; initialPeriod?: string; initialCurrency?: string; initialSalary?: number }>()
 type Line = { kind: string; label: string; amount: number; formula: string; currency: string }
 type Payslip = { period: string; currency: string; expectedAmount: number; grossEarnings: number; totalDeductions: number; netPay: number; policyName: string; policyCode: string; policyEffectiveFrom: string; statutoryVersion: string; inputVersion: string; hours: Record<string, number>; lines: Line[]; notes: string[] }
@@ -40,9 +43,10 @@ const regionMinimumInSalaryCurrency = computed(() => {
   const rate = Number(inputs.value.exchangeRateToVnd)
   return rate > 0 ? minimum / rate : null
 })
-const groups = [{kind:'EARNING',label:'Earnings'},{kind:'DEDUCTION',label:'Employee deductions'},{kind:'TAX_BAND',label:'Tax calculation in VND'},{kind:'INFO',label:'How the calculation works'},{kind:'EMPLOYER',label:'Employer contributions (paid by the company)'}]
-const grouped = computed(() => groups.map(g => ({ ...g, lines: payslip.value?.lines.filter(l => l.kind === g.kind) ?? [] })).filter(g => g.lines.length))
+const groups = computed(()=>[{kind:'EARNING',label:tr('Thu nhập','Earnings')},{kind:'DEDUCTION',label:tr('Khoản khấu trừ','Employee deductions')},{kind:'TAX_BAND',label:tr('Thuế thu nhập tính theo VND','Tax calculation in VND')},{kind:'INFO',label:tr('Giải thích cách tính','How the calculation works')},{kind:'EMPLOYER',label:tr('Khoản đóng của doanh nghiệp','Employer contributions (paid by the company)')}])
+const grouped = computed(() => groups.value.map(g => ({ ...g, lines: payslip.value?.lines.filter(l => l.kind === g.kind) ?? [] })).filter(g => g.lines.length))
 function amount(value: number, unit: string) {
+  if (unit === 'VND' && locale.value === 'vi') return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
   return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: unit === 'VND' ? 0 : 2 }).format(value)} ${unit}`
 }
 async function load() {
@@ -87,68 +91,68 @@ onMounted(load)
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div><h3 class="text-lg font-semibold">{{ employeeName }}</h3><p class="text-sm text-slate-500">{{ period }} · {{ currency }}</p></div>
-      <UiButton variant="outline" @click="showSetup = !showSetup">{{ showSetup ? 'Hide setup' : 'Payroll setup' }}</UiButton>
+      <UiButton variant="outline" @click="showSetup = !showSetup">{{ showSetup ? tr('Ẩn thiết lập','Hide setup') : tr('Thiết lập lương','Payroll setup') }}</UiButton>
     </div>
-    <p v-if="loading" role="status">Loading monthly payslip...</p>
+    <p v-if="loading" role="status">{{ tr('Đang tải phiếu lương tháng...', 'Loading monthly payslip...') }}</p>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ error }}</p>
     <p v-if="message" role="status" class="rounded-lg bg-blue-50 p-3 text-blue-900">{{ message }}</p>
     <form v-if="showSetup" class="space-y-4 rounded-xl border border-slate-200 p-4" @submit.prevent="save">
-      <h3 class="font-semibold">Employee payroll setup</h3>
+      <h3 class="font-semibold">{{ tr('Thiết lập lương nhân viên', 'Employee payroll setup') }}</h3>
       <p class="text-sm text-slate-600">Confirm the employee's tax status and insurance eligibility. Values apply monthly from the effective date until replaced. Saved payslips keep their original inputs. Tax calculation supports resident employment contracts of at least three months and non-resident employment.</p>
       <p class="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Vietnam defaults assume a resident employee with no dependents, Region 1, and mandatory social, health, and unemployment insurance. Insurance salary defaults to the employee salary and overtime wage defaults to salary divided by expected hours. Confirm employee-specific eligibility before saving.</p>
       <div class="grid gap-4 sm:grid-cols-2">
-        <label>Effective from<input v-model="effectiveFrom" required type="date" class="field" /></label>
+        <label>{{ tr('Hiệu lực từ', 'Effective from') }}<input v-model="effectiveFrom" required type="date" class="field" /></label>
         <div>
-          <label>Insurance region<select v-model.number="inputs.insuranceRegion" class="field" @change="applyRegionDefaults"><option v-for="region in vietnamRegions" :key="region.region" :value="region.region">Region {{ region.region }} — {{ region.description }}</option></select></label>
+          <label>{{ tr('Vùng bảo hiểm', 'Insurance region') }}<select v-model.number="inputs.insuranceRegion" class="field" @change="applyRegionDefaults"><option v-for="region in vietnamRegions" :key="region.region" :value="region.region">Region {{ region.region }} — {{ region.description }}</option></select></label>
           <p v-if="selectedRegion" class="mt-2 text-xs text-slate-600">{{ selectedRegion.description }}. Regional minimum: {{ amount(selectedRegion.minimumWageVnd, 'VND') }}/month ({{ selectedRegion.ruleVersion }}). Confirm the employee's exact workplace classification.</p>
         </div>
-        <label>Registered dependents<input v-model.number="inputs.dependents" required type="number" min="0" max="100" step="1" class="field" /></label>
-        <label>Monthly insurance salary ({{ currency }})<input v-model="inputs.insuranceSalary" required type="number" min="0" step="any" class="field" /></label>
-        <label>Eligible overtime wage per hour ({{ currency }})<input v-model="inputs.overtimeHourlyRate" required type="number" min="0.000001" step="any" class="field" /></label>
-        <label>Tax-exempt allowances included in earnings ({{ currency }})<input v-model.number="inputs.taxExemptAllowances" required type="number" min="0" step="any" class="field" /></label>
-        <label>Other eligible monthly tax relief ({{ currency }})<input v-model.number="inputs.otherTaxRelief" required type="number" min="0" step="any" class="field" /></label>
-        <label>Other monthly deduction ({{ currency }})<input v-model.number="inputs.otherDeduction" required type="number" min="0" step="any" class="field" /></label>
-        <label>Deduction reason<input v-model="inputs.deductionReason" :required="inputs.otherDeduction > 0" maxlength="300" class="field" /></label>
-        <label>Insurance exemption / ineligibility reason<input v-model="inputs.insuranceExemptionReason" :required="!inputs.socialInsurance || !inputs.healthInsurance || !inputs.unemploymentInsurance" maxlength="300" class="field" /></label>
+        <label>{{ tr('Số người phụ thuộc', 'Registered dependents') }}<input v-model.number="inputs.dependents" required type="number" min="0" max="100" step="1" class="field" /></label>
+        <label>{{ tr('Lương đóng bảo hiểm tháng', 'Monthly insurance salary') }} ({{ currency }})<input v-model="inputs.insuranceSalary" required type="number" min="0" step="any" class="field" /></label>
+        <label>{{ tr('Đơn giá tăng ca theo giờ', 'Eligible overtime wage per hour') }} ({{ currency }})<input v-model="inputs.overtimeHourlyRate" required type="number" min="0.000001" step="any" class="field" /></label>
+        <label>{{ tr('Phụ cấp miễn thuế trong thu nhập', 'Tax-exempt allowances included in earnings') }} ({{ currency }})<input v-model.number="inputs.taxExemptAllowances" required type="number" min="0" step="any" class="field" /></label>
+        <label>{{ tr('Giảm trừ thuế khác', 'Other eligible monthly tax relief') }} ({{ currency }})<input v-model.number="inputs.otherTaxRelief" required type="number" min="0" step="any" class="field" /></label>
+        <label>{{ tr('Khấu trừ khác trong tháng', 'Other monthly deduction') }} ({{ currency }})<input v-model.number="inputs.otherDeduction" required type="number" min="0" step="any" class="field" /></label>
+        <label>{{ tr('Lý do khấu trừ', 'Deduction reason') }}<input v-model="inputs.deductionReason" :required="inputs.otherDeduction > 0" maxlength="300" class="field" /></label>
+        <label>{{ tr('Lý do miễn hoặc không đủ điều kiện bảo hiểm', 'Insurance exemption / ineligibility reason') }}<input v-model="inputs.insuranceExemptionReason" :required="!inputs.socialInsurance || !inputs.healthInsurance || !inputs.unemploymentInsurance" maxlength="300" class="field" /></label>
         <template v-if="currency !== 'VND'">
           <label>VND per 1 {{ currency }}<input v-model="inputs.exchangeRateToVnd" required type="number" min="0.000001" step="any" class="field" /></label>
-          <label>Exchange rate source / date<input v-model="inputs.exchangeRateSource" required maxlength="300" class="field" /></label>
+          <label>{{ tr('Nguồn / ngày tỷ giá', 'Exchange rate source / date') }}<input v-model="inputs.exchangeRateSource" required maxlength="300" class="field" /></label>
         </template>
       </div>
       <div class="flex flex-wrap gap-4 text-sm">
-        <label><input v-model="inputs.taxResident" type="checkbox" /> Vietnam tax resident</label>
-        <label><input v-model="inputs.socialInsurance" type="checkbox" /> Social insurance applies</label>
-        <label><input v-model="inputs.healthInsurance" type="checkbox" /> Health insurance applies</label>
-        <label><input v-model="inputs.unemploymentInsurance" type="checkbox" /> Unemployment insurance applies</label>
+        <label><input v-model="inputs.taxResident" type="checkbox" /> {{ tr('Cá nhân cư trú tại Việt Nam', 'Vietnam tax resident') }}</label>
+        <label><input v-model="inputs.socialInsurance" type="checkbox" /> {{ tr('Tham gia bảo hiểm xã hội', 'Social insurance applies') }}</label>
+        <label><input v-model="inputs.healthInsurance" type="checkbox" /> {{ tr('Tham gia bảo hiểm y tế', 'Health insurance applies') }}</label>
+        <label><input v-model="inputs.unemploymentInsurance" type="checkbox" /> {{ tr('Tham gia bảo hiểm thất nghiệp', 'Unemployment insurance applies') }}</label>
       </div>
       <p class="text-xs text-slate-600">Employee status and salary defaults are editable assumptions. Regional wage minimums follow the payroll year. If salary details are unavailable, the hourly estimate uses eight-hour weekdays. The USD conversion is a dated reference, not a statutory exchange rate.</p>
       <div class="flex flex-wrap gap-3">
-        <UiButton type="submit" :disabled="saving || loading">{{ saving ? 'Saving...' : 'Save confirmed payroll inputs' }}</UiButton>
-        <UiButton type="button" variant="outline" @click="applyVietnamDefaults">Use defaults for Region {{ inputs.insuranceRegion }}</UiButton>
+        <UiButton type="submit" :disabled="saving || loading">{{ saving ? tr('Đang lưu...','Saving...') : tr('Lưu dữ liệu tính lương','Save confirmed payroll inputs') }}</UiButton>
+        <UiButton type="button" variant="outline" @click="applyVietnamDefaults">{{ tr('Dùng mặc định cho vùng','Use defaults for Region') }} {{ inputs.insuranceRegion }}</UiButton>
       </div>
     </form>
     <template v-if="payslip">
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="summary"><span>Expected salary</span><strong>{{ amount(payslip.expectedAmount, payslip.currency) }}</strong></div>
-        <div class="summary"><span>Gross earnings</span><strong>{{ amount(payslip.grossEarnings, payslip.currency) }}</strong></div>
-        <div class="summary"><span>Employee deductions</span><strong>{{ amount(payslip.totalDeductions, payslip.currency) }}</strong></div>
-        <div class="summary bg-emerald-50"><span>Take-home pay</span><strong>{{ amount(payslip.netPay, payslip.currency) }}</strong></div>
+        <div class="summary"><span>{{ tr('Mức lương dự kiến', 'Expected salary') }}</span><strong>{{ amount(payslip.expectedAmount, payslip.currency) }}</strong></div>
+        <div class="summary"><span>{{ tr('Tổng thu nhập', 'Gross earnings') }}</span><strong>{{ amount(payslip.grossEarnings, payslip.currency) }}</strong></div>
+        <div class="summary"><span>{{ tr('Khoản khấu trừ', 'Employee deductions') }}</span><strong>{{ amount(payslip.totalDeductions, payslip.currency) }}</strong></div>
+        <div class="summary bg-emerald-50"><span>{{ tr('Thực nhận', 'Take-home pay') }}</span><strong>{{ amount(payslip.netPay, payslip.currency) }}</strong></div>
       </div>
-      <section><h3 class="mb-3 font-semibold">Working time</h3><dl class="grid grid-cols-2 gap-3 sm:grid-cols-3"><div v-for="(value,label) in payslip.hours" :key="label" class="rounded-lg border p-3"><dt class="text-xs text-slate-500">{{ label }}</dt><dd class="mt-1 font-semibold">{{ Number(value).toLocaleString(undefined, {maximumFractionDigits: 4}) }} hours</dd></div></dl></section>
+      <section><h3 class="mb-3 font-semibold">{{ tr('Thời gian làm việc', 'Working time') }}</h3><dl class="grid grid-cols-2 gap-3 sm:grid-cols-3"><div v-for="(value,label) in payslip.hours" :key="label" class="rounded-lg border p-3"><dt class="text-xs text-slate-500">{{ label }}</dt><dd class="mt-1 font-semibold">{{ Number(value).toLocaleString(undefined, {maximumFractionDigits: 4}) }} hours</dd></div></dl></section>
       <section v-for="group in grouped" :key="group.kind">
         <h3 class="mb-2 font-semibold">{{ group.label }}</h3>
-        <div class="overflow-x-auto rounded-lg border"><table class="w-full text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">Item</th><th class="p-3">Calculation / reason</th><th class="p-3 text-right">Amount</th></tr></thead><tbody class="divide-y"><tr v-for="(line,index) in group.lines" :key="index"><td class="p-3">{{ line.label }}</td><td class="min-w-56 p-3 text-slate-600">{{ line.formula }}</td><td class="whitespace-nowrap p-3 text-right font-medium">{{ group.kind === 'DEDUCTION' ? '−' : group.kind === 'EARNING' ? '+' : '' }}{{ amount(line.amount,line.currency) }}</td></tr></tbody></table></div>
+        <div class="overflow-x-auto rounded-lg border"><table class="w-full text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">{{ tr('Khoản mục', 'Item') }}</th><th class="p-3">{{ tr('Công thức / lý do', 'Calculation / reason') }}</th><th class="p-3 text-right">{{ tr('Số tiền', 'Amount') }}</th></tr></thead><tbody class="divide-y"><tr v-for="(line,index) in group.lines" :key="index"><td class="p-3">{{ line.label }}</td><td class="min-w-56 p-3 text-slate-600">{{ line.formula }}</td><td class="whitespace-nowrap p-3 text-right font-medium">{{ group.kind === 'DEDUCTION' ? '−' : group.kind === 'EARNING' ? '+' : '' }}{{ amount(line.amount,line.currency) }}</td></tr></tbody></table></div>
       </section>
-      <div class="rounded-xl bg-slate-900 p-4 text-white"><p class="text-sm">Take-home pay = gross earnings − employee deductions</p><p class="mt-2 text-lg font-semibold">{{ amount(payslip.grossEarnings,payslip.currency) }} − {{ amount(payslip.totalDeductions,payslip.currency) }} = {{ amount(payslip.netPay,payslip.currency) }}</p></div>
+      <div class="rounded-xl bg-amber-100 p-4 text-slate-900"><p class="text-sm">Take-home pay = gross earnings − employee deductions</p><p class="mt-2 text-lg font-semibold">{{ amount(payslip.grossEarnings,payslip.currency) }} − {{ amount(payslip.totalDeductions,payslip.currency) }} = {{ amount(payslip.netPay,payslip.currency) }}</p></div>
       <p v-for="note in payslip.notes" :key="note" class="text-sm text-slate-600">{{ note }}</p>
       <p class="border-t pt-3 text-xs text-slate-500">Policy: {{ payslip.policyName }} · Effective {{ payslip.policyEffectiveFrom }} · Rules {{ payslip.statutoryVersion }} · Input version {{ payslip.inputVersion }}</p>
     </template>
   </div>
 </template>
 <style scoped>
-.field { display:block; width:100%; margin-top:.35rem; border:1px solid #cbd5e1; border-radius:.5rem; padding:.5rem; color:#0f172a; background:white; }
+.field { display:block; width:100%; margin-top:.35rem; border:1px solid var(--tt-control); border-radius:9px; padding:9px 11px; color:var(--tt-ink); min-height:44px; min-width:0; max-width:100%; background:white; }
 label { font-size:.875rem; }
-.summary { border:1px solid #e2e8f0; border-radius:.75rem; padding:1rem; }
+.summary { border:1px solid var(--tt-line); border-radius:12px; padding:1rem; }
 .summary span { display:block; color:#64748b; font-size:.75rem; }
 .summary strong { display:block; margin-top:.5rem; }
 </style>

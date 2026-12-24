@@ -45,7 +45,7 @@ async function submit() {
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-2xl font-bold">{{ t('bulkLogWork.title') }}</h1>
-        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">POST /api/employee-daily-works</p>
+        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ t('logWorkList.subtitle') }}</p>
       </div>
       <UiButton variant="primary" :disabled="loading" @click="submit">{{ t('common.action.submit') }}</UiButton>
     </div>

@@ -258,10 +258,10 @@ function initials(name: string) {
 
 function formatAmount(amount: number, currency: string) {
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(currency === 'VND' ? 'vi-VN' : 'en-US', {
       style: 'currency',
       currency,
-      minimumFractionDigits: 2,
+      minimumFractionDigits: currency === 'VND' ? 0 : 2,
     }).format(amount)
   } catch {
     return `${amount.toFixed(2)} ${currency}`

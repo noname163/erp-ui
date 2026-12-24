@@ -135,7 +135,7 @@ function formatDate(value: string | null) {
 function formatMoney(amount: number, currency: string) {
   const resolvedCurrency = currency || 'USD'
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: resolvedCurrency, minimumFractionDigits: 2 }).format(amount)
+    return new Intl.NumberFormat(resolvedCurrency === 'VND' ? 'vi-VN' : 'en-US', { style: 'currency', currency: resolvedCurrency, minimumFractionDigits: resolvedCurrency === 'VND' ? 0 : 2 }).format(amount)
   } catch {
     return `${amount.toFixed(2)} ${resolvedCurrency}`
   }

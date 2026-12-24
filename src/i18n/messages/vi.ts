@@ -1,6 +1,6 @@
 export default {
   common: {
-    appName: 'Hệ thống quản trị ERP',
+    appName: 'Tuấn Trâm · ERP HR',
     userFallback: 'Người dùng',
     notSelected: 'Chưa chọn',
     role: {
@@ -139,16 +139,16 @@ export default {
     },
   },
   navigation: {
-    dashboard: 'Bảng điều khiển',
+    dashboard: 'Tổng quan',
     calendars: 'Lịch làm việc',
     companies: 'Công ty',
     departments: 'Phòng ban',
     hrOverview: 'Tổng quan nhân sự',
-    employeeDirectory: 'Danh bạ nhân viên',
-    policyManagement: 'Quản lý chính sách',
+    employeeDirectory: 'Danh sách nhân viên',
+    policyManagement: 'Chính sách lương',
     newPolicy: 'Chính sách mới',
     payrollComponents: 'Thành phần lương',
-    payrollRuns: 'Kỳ chạy lương',
+    payrollRuns: 'Kỳ tính lương',
     payrollResults: 'Kết quả tính lương',
     salarySlips: 'Phiếu lương',
     authentication: 'Xác thực',

@@ -5,17 +5,17 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: "#135bec",
+        primary: "#be1e2b",
         "deep-navy": "#0f172a",
         "royal-blue": "#1d4ed8",
         "sky-blue": "#0ea5e9",
         success: "#10b981",
         warning: "#f59e0b",
         error: "#ef4444",
-        "background-light": "#f6f6f8",
+        "background-light": "#fffdf8",
         "background-dark": "#101622",
       },
-      fontFamily: { display: ["Inter", "sans-serif"] },
+      fontFamily: { display: ["Segoe UI", "system-ui", "Arial", "sans-serif"] },
       borderRadius: {
         DEFAULT: "0.375rem",
         lg: "0.5rem",

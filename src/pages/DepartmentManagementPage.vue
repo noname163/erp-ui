@@ -59,7 +59,7 @@ const headers = computed<UiTableHeader[]>(() => [
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-2xl font-bold">{{ t('departments.list.title') }}</h1>
-        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">GET/POST /api/departments</p>
+        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ t('navigation.departments') }}</p>
       </div>
     </div>
 

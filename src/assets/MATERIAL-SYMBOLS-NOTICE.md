@@ -1,0 +1,1 @@
+Material Symbols Outlined, from material-symbols@0.51.0 (Apache-2.0). Original package font instanced to wght=400, GRAD=0, opsz=24, retaining FILL axis and all 6693 glyphs, using FontTools. See MATERIAL-SYMBOLS-LICENSE.txt. No network dependency at runtime.
