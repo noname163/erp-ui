@@ -112,7 +112,7 @@ function cancel() {
 
 <template>
   <AppLayout>
-    <div class="geometric-bg -m-6 md:-m-10 p-6 md:p-10 min-h-[calc(100vh-64px)]">
+    <div class="geometric-bg min-h-[calc(100vh-140px)]">
       <div class="flex items-center gap-3 text-primary mb-6">
         <UiIcon name="lock" size="30px" />
         <div>

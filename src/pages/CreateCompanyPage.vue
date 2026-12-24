@@ -54,7 +54,7 @@ async function submit() {
           <div class="flex items-start justify-between gap-4 mb-6">
             <div>
               <h1 class="text-xl font-bold">{{ t('companies.create.cardTitle') }}</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">POST /api/companies</p>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ t('companies.create.cardTitle') }}</p>
             </div>
           </div>
 

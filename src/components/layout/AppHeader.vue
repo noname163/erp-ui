@@ -1,48 +1,45 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import UiButton from '@/components/ui/UiButton.vue'
-import { AppRoute } from '@/types'
+import { AppRoute, type RoleCode } from '@/types'
 import { useI18n } from '@/i18n'
+import { translateRole } from '@/i18n/role'
+import { findCurrentNavItem } from './navigation'
 import LocaleSwitcher from './LocaleSwitcher.vue'
-
+defineProps<{ menuOpen: boolean }>()
+const emit = defineEmits<{ toggleMenu: [] }>()
 const auth = useAuthStore()
 const router = useRouter()
-const { t } = useI18n()
-
-const initials = computed(() => {
-  const email = auth.user?.email ?? ''
-  return email ? email.slice(0, 1).toUpperCase() : 'U'
-})
-
-function logout() {
-  auth.logout()
-  router.replace(AppRoute.LOGIN)
+const route = useRoute()
+const { t, locale } = useI18n()
+const initials = computed(() => (auth.user?.fullName || auth.user?.email || 'U').trim().slice(0, 2).toUpperCase())
+const current = computed(() => findCurrentNavItem(route.path))
+function logout() { auth.logout(); router.replace(AppRoute.LOGIN) }
+function selectRole(event: Event) {
+  const role = (event.target as HTMLSelectElement).value as RoleCode
+  if (!auth.availableRoles.includes(role)) return
+  auth.setRole(role)
+  router.push(role === 'HUMAN_RESOURCES' ? AppRoute.HR_OVERVIEW : role === 'EMPLOYEE' ? AppRoute.LOG_WORK_LIST : AppRoute.DASHBOARD)
 }
 </script>
-
 <template>
-  <header class="flex items-center justify-between whitespace-nowrap border-b border-solid border-primary/10 bg-white dark:bg-background-dark px-6 md:px-10 py-3 shadow-sm">
-    <div class="flex items-center gap-4 text-primary dark:text-white">
-      <div class="size-8">
-        <svg class="w-full h-full" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-          <path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
-        </svg>
-      </div>
-      <h2 class="text-[#0d121b] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">{{ t('common.appName') }}</h2>
+  <header class="tt-hr-header">
+    <div class="tt-hr-heading">
+      <button type="button" class="tt-hr-menu-toggle" :aria-expanded="menuOpen" aria-controls="hr-sidebar" :aria-label="locale === 'vi' ? 'Mở menu' : 'Open menu'" @click="emit('toggleMenu')">
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+      </button>
+      <span class="tt-hr-breadcrumb">{{ locale === 'vi' ? 'Trang chủ' : 'Home' }} / {{ current ? t(current.labelKey) : t('common.appName') }}</span>
     </div>
-
-    <div class="flex items-center gap-3">
+    <div class="tt-hr-account">
       <LocaleSwitcher />
-
-      <div class="hidden md:flex items-center gap-2 text-sm text-slate-500 dark:text-slate-300">
-        <span class="material-symbols-outlined text-[18px]">person</span>
-        <span>{{ auth.user?.email ?? t('common.userFallback') }}</span>
-      </div>
-      <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">
-        {{ initials }}
-      </div>
+      <label v-if="auth.availableRoles.length > 1" class="tt-hr-role">
+        <span class="sr-only">{{ t('common.role.label') }}</span>
+        <select :value="auth.activeRole" @change="selectRole"><option v-for="role in auth.availableRoles" :key="role" :value="role">{{ translateRole(t, role) }}</option></select>
+      </label>
+      <span v-else class="tt-hr-role-pill">{{ translateRole(t, auth.activeRole) }}</span>
+      <div class="tt-hr-avatar" :title="auth.user?.email || ''">{{ initials }}</div>
       <UiButton variant="outline" @click="logout">{{ t('common.action.logout') }}</UiButton>
     </div>
   </header>

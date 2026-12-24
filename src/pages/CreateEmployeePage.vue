@@ -145,7 +145,7 @@ onMounted(() => {
             <div class="flex items-start justify-between gap-4 mb-6">
                 <div>
                     <h1 class="text-3xl font-bold">{{ t('employees.create.title') }}</h1>
-                    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">POST /api/employees</p>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ t('employees.create.sections.personalInformation') }}</p>
                 </div>
                 <div class="flex gap-3">
                     <UiButton variant="outline" :disabled="loading" @click="router.push(AppRoute.EMPLOYEES)">{{ t('common.action.cancel') }}

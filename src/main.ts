@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
 import './styles/tailwind.css'
+import './styles/tuan-tram.css'
 
 import App from './App.vue'
 

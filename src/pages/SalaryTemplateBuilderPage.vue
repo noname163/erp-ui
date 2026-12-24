@@ -195,7 +195,7 @@ onMounted(loadOptions)
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-2xl font-bold">{{ t('salaryTemplates.builder.title') }}</h1>
-        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">POST /api/salary-templates</p>
+        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ t('salaryTemplates.list.subtitle') }}</p>
       </div>
       <div class="flex gap-3">
         <UiButton variant="outline" @click="addDetail">{{ t('salaryTemplates.builder.addDetail') }}</UiButton>
