@@ -14,6 +14,13 @@ async function resolveCandidate(){
   const {data}=await http.post(api+'/candidate',{email:email.value.trim()},{headers:{'X-Store-Manager-CSRF':csrf.value}})
   account.value=String(data.accountId);profile.value=String(data.profileId);candidateName.value=data.name || email.value
 }
+const code=ref(''), tripLabel=ref('')
+async function findTrip(){
+  const {data}=await http.get(api+'/lookup',{params:{code:code.value.trim()}})
+  trip.value=String(data.id);tripLabel.value=[data.code,data.route,data.date].join(' · ')
+  selected.value=rows.value.find(row=>row.tripId===data.id)??null
+  if(selected.value?.active){account.value=String(selected.value.accountId);profile.value=String(selected.value.profileId)}
+}
 const selected=ref<Grant|null>(null)
 async function load(after=0) {
   const {data}=await http.get<{grants:Grant[],csrfToken:string}>(api,{params:{after}})
@@ -28,7 +35,7 @@ async function run(fn:()=>Promise<void>) {
   try{await fn()}catch{csrf.value='';rows.value=[];clear();message.value='Không xác minh được quyền hoặc phiên bản hiện tại. Hãy tải lại danh sách.'}
   finally{busy.value=false}
 }
-function clear(){email.value='';resetCandidate();selected.value=null;trip.value='';account.value='';profile.value='';reason.value=''}
+function clear(){code.value='';tripLabel.value='';email.value='';resetCandidate();selected.value=null;trip.value='';account.value='';profile.value='';reason.value=''}
 function choose(row:Grant){clear();selected.value=row;trip.value=String(row.tripId);if(row.active){account.value=String(row.accountId);profile.value=String(row.profileId)}}
 async function change(){
   const values=[trip.value,account.value,profile.value].map(Number)
@@ -47,12 +54,13 @@ onMounted(()=>run(()=>load()))
 <button v-if="next" :disabled="busy" @click="run(()=>load(rows[rows.length-1].tripId))">Xem thêm</button>
 <form class="grid max-w-md gap-3" @submit.prevent="run(change)">
 <h2 class="font-semibold">{{selected?.active?'Thu hồi quyền theo chuyến':'Cấp quyền theo chuyến'}}</h2>
-<label>ID chuyến Store <input v-model="trip" required inputmode="numeric" :readonly="!!selected"></label>
+<template v-if="!selected"><label>Mã chuyến Store <input v-model="code" required :disabled="busy" @input="trip='';tripLabel=''"></label><button type="button" :disabled="busy||!code.trim()" @click="run(findTrip)">Tìm chuyến</button></template>
+<p v-if="tripLabel">{{tripLabel}}</p><p v-else-if="selected">Chuyến {{selected.tripId}}</p>
 <template v-if="!selected?.active"><label>Email nhân viên HR <input v-model="email" type="email" required :disabled="busy" @input="resetCandidate"></label>
 <button type="button" :disabled="busy||!email.trim()||!csrf" @click="run(resolveCandidate)">Kiểm tra nhân viên</button>
 <p v-if="candidateName">Nhân viên đã xác minh: {{candidateName}}</p></template>
 <label>Lý do <input v-model="reason" maxlength="500" required></label>
-<button :disabled="busy||!csrf||!account||!profile||!reason.trim()">{{selected?.active?'Thu hồi quyền':'Cấp quyền'}}</button>
+<button :disabled="busy||!csrf||!trip||!account||!profile||!reason.trim()">{{selected?.active?'Thu hồi quyền':'Cấp quyền'}}</button>
 <button v-if="selected" type="button" @click="clear">Hủy chọn chuyến</button>
 </form><p role="status">{{message}}</p>
 </main></AppLayout></template>
