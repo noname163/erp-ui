@@ -29,6 +29,8 @@ import PolicyBuilderPage from "@/pages/PolicyBuilderPage.vue";
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: AppRoute.STORE_MANAGERS, component: () => import("@/pages/StoreTripManagers.vue"),
+      meta: {auth: true, roles: ["ADMIN"] satisfies RoleCode[]} },
     { path: AppRoute.LOGIN, component: LoginPage, meta: { public: true } },
 
     {

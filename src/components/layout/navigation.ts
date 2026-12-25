@@ -9,6 +9,7 @@ export type AppNavItem = {
 }
 
 export const appNavItems: AppNavItem[] = [
+  {labelKey: 'navigation.storeManagers', icon: 'local_shipping', to: AppRoute.STORE_MANAGERS, roles: ['ADMIN']},
   {
     labelKey: 'navigation.dashboard',
     icon: 'dashboard',

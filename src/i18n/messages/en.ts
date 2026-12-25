@@ -144,6 +144,7 @@ export default {
     companies: 'Companies',
     departments: 'Departments',
     hrOverview: 'HR Overview',
+    storeManagers: 'Store trip managers',
     employeeDirectory: 'Employee Directory',
     policyManagement: 'Policy Management',
     salaryTemplate: 'Salary Template',

@@ -144,6 +144,7 @@ export default {
     companies: '公司',
     departments: '部門',
     hrOverview: '人資總覽',
+    storeManagers: '商店配送車次管理員',
     employeeDirectory: '員工名錄',
     policyManagement: '政策管理',
     newPolicy: '新增政策',
