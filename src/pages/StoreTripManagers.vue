@@ -7,6 +7,13 @@ type Grant={tripId:number; version:number; active:boolean; accountId:number; pro
 const api='/api/store-manager/trips'
 const rows=ref<Grant[]>([]), csrf=ref(''), next=ref(false), busy=ref(false), message=ref('')
 const trip=ref(''), account=ref(''), profile=ref(''), reason=ref('')
+const email=ref(''), candidateName=ref('')
+function resetCandidate(){account.value='';profile.value='';candidateName.value=''}
+async function resolveCandidate(){
+  resetCandidate()
+  const {data}=await http.post(api+'/candidate',{email:email.value.trim()},{headers:{'X-Store-Manager-CSRF':csrf.value}})
+  account.value=String(data.accountId);profile.value=String(data.profileId);candidateName.value=data.name || email.value
+}
 const selected=ref<Grant|null>(null)
 async function load(after=0) {
   const {data}=await http.get<{grants:Grant[],csrfToken:string}>(api,{params:{after}})
@@ -21,7 +28,7 @@ async function run(fn:()=>Promise<void>) {
   try{await fn()}catch{csrf.value='';rows.value=[];clear();message.value='Không xác minh được quyền hoặc phiên bản hiện tại. Hãy tải lại danh sách.'}
   finally{busy.value=false}
 }
-function clear(){selected.value=null;trip.value='';account.value='';profile.value='';reason.value=''}
+function clear(){email.value='';resetCandidate();selected.value=null;trip.value='';account.value='';profile.value='';reason.value=''}
 function choose(row:Grant){clear();selected.value=row;trip.value=String(row.tripId);if(row.active){account.value=String(row.accountId);profile.value=String(row.profileId)}}
 async function change(){
   const values=[trip.value,account.value,profile.value].map(Number)
@@ -41,10 +48,11 @@ onMounted(()=>run(()=>load()))
 <form class="grid max-w-md gap-3" @submit.prevent="run(change)">
 <h2 class="font-semibold">{{selected?.active?'Thu hồi quyền theo chuyến':'Cấp quyền theo chuyến'}}</h2>
 <label>ID chuyến Store <input v-model="trip" required inputmode="numeric" :readonly="!!selected"></label>
-<label>ID tài khoản HR <input v-model="account" required inputmode="numeric" :readonly="selected?.active"></label>
-<label>ID hồ sơ nhân viên HR <input v-model="profile" required inputmode="numeric" :readonly="selected?.active"></label>
+<template v-if="!selected?.active"><label>Email nhân viên HR <input v-model="email" type="email" required :disabled="busy" @input="resetCandidate"></label>
+<button type="button" :disabled="busy||!email.trim()||!csrf" @click="run(resolveCandidate)">Kiểm tra nhân viên</button>
+<p v-if="candidateName">Nhân viên đã xác minh: {{candidateName}}</p></template>
 <label>Lý do <input v-model="reason" maxlength="500" required></label>
-<button :disabled="busy||!csrf||!reason.trim()">{{selected?.active?'Thu hồi quyền':'Cấp quyền'}}</button>
+<button :disabled="busy||!csrf||!account||!profile||!reason.trim()">{{selected?.active?'Thu hồi quyền':'Cấp quyền'}}</button>
 <button v-if="selected" type="button" @click="clear">Hủy chọn chuyến</button>
 </form><p role="status">{{message}}</p>
 </main></AppLayout></template>
