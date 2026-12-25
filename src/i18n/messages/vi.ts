@@ -144,6 +144,7 @@ export default {
     companies: 'Công ty',
     departments: 'Phòng ban',
     hrOverview: 'Tổng quan nhân sự',
+    storeManagers: 'Quản lý đối soát chuyến',
     employeeDirectory: 'Danh sách nhân viên',
     policyManagement: 'Chính sách lương',
     newPolicy: 'Chính sách mới',

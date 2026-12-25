@@ -1,4 +1,5 @@
 export enum AppRoute {
+  STORE_MANAGERS = "/store-trip-managers",
   LOGIN = "/",
   RESET_PASSWORD = "/reset-password",
   DASHBOARD = "/dashboard",
